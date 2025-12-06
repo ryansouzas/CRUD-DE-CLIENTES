@@ -3,6 +3,7 @@ package com.projeto.CrudClientes.services;
 import com.projeto.CrudClientes.dto.ClientDTO;
 import com.projeto.CrudClientes.entities.Client;
 import com.projeto.CrudClientes.repositories.ClientRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +35,20 @@ public class ClientService {
         entity = repository.save(entity);
         return new ClientDTO(entity);
     }
+
+    @Transactional
+    public ClientDTO update(Long id, ClientDTO dto){
+        Client entity = repository.getReferenceById(id);
+        copyDtoToEntity(dto, entity);
+        entity = repository.save(entity);
+        return new ClientDTO(entity);
+    }
+
+    @Transactional
+    public void delete(Long id){
+        repository.deleteById(id);
+    }
+
 
 
     private void copyDtoToEntity(ClientDTO dto, Client entity) {
