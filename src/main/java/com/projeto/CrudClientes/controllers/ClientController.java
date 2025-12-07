@@ -18,16 +18,16 @@ public class ClientController {
     @Autowired
     private ClientService service;
 
+    @GetMapping
+    public ResponseEntity<Page<ClientDTO>> pagedSearch(Pageable pageable){
+        Page<ClientDTO> page = service.pagedSearch(pageable);
+        return ResponseEntity.ok(page);
+    }
+
     @GetMapping(value = "/{id}")
     public ResponseEntity<ClientDTO> findById(@PathVariable Long id){
         ClientDTO dto = service.findById(id);
         return ResponseEntity.ok(dto);
-    }
-
-    @GetMapping
-    public ResponseEntity<Page<ClientDTO>> findAll(Pageable pageable){
-        Page<ClientDTO> page = service.findAll(pageable);
-        return ResponseEntity.ok(page);
     }
 
     @PostMapping

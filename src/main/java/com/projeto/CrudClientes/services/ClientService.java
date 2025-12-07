@@ -3,11 +3,15 @@ package com.projeto.CrudClientes.services;
 import com.projeto.CrudClientes.dto.ClientDTO;
 import com.projeto.CrudClientes.entities.Client;
 import com.projeto.CrudClientes.repositories.ClientRepository;
+import com.projeto.CrudClientes.services.exceptions.DataBaseException;
+import com.projeto.CrudClientes.services.exceptions.ResourceNotFoundException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -17,15 +21,16 @@ public class ClientService {
     private ClientRepository repository;
 
     @Transactional(readOnly = true)
-    public ClientDTO findById(Long id){
-        Client client = repository.findById(id).get();
-        return new ClientDTO(client);
+    public Page<ClientDTO> pagedSearch(Pageable pageable){
+        Page<Client>page = repository.findAll(pageable);
+        return page.map(x -> new ClientDTO(x));
     }
 
     @Transactional(readOnly = true)
-    public Page<ClientDTO> findAll(Pageable pageable){
-        Page<Client>page = repository.findAll(pageable);
-        return page.map(x -> new ClientDTO(x));
+    public ClientDTO findById(Long id){
+        Client client = repository.findById(id).orElseThrow(
+                ()-> new ResourceNotFoundException("Id não encontrado"));
+        return new ClientDTO(client);
     }
 
     @Transactional
@@ -38,16 +43,26 @@ public class ClientService {
 
     @Transactional
     public ClientDTO update(Long id, ClientDTO dto){
-        Client entity = repository.getReferenceById(id);
-        copyDtoToEntity(dto, entity);
-        entity = repository.save(entity);
-        return new ClientDTO(entity);
+        try{
+            Client entity = repository.getReferenceById(id);
+            copyDtoToEntity(dto, entity);
+            entity = repository.save(entity);
+            return new ClientDTO(entity);
+        }catch (EntityNotFoundException e){
+            throw new ResourceNotFoundException("Recurso não encontrado");
+        }
+
+
     }
 
-    @Transactional
-    public void delete(Long id){
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException("Recurso não encontrado");
+        }
         repository.deleteById(id);
     }
+
 
 
 
